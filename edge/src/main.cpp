@@ -62,3 +62,5 @@ void loop() {
     }
   }
 }
+
+//TODO test http request via writing on serial port key rfid with access gate id separated with space
