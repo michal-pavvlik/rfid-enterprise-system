@@ -8,7 +8,7 @@ CREATE TABLE "worker" (
   "name" varchar,
   "surname" varchar,
   "role" varchar,
-  "worker_key_rfid" int
+  "worker_key_rfid" varchar
 );
 
 CREATE TABLE "access_gate" (
