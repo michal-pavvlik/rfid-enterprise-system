@@ -91,7 +91,7 @@ def read_worker(session: SessionDep, offset: int=0, limit: Annotated[int, Query(
     return workers
 
 @app.get("/can_accesskey_enter_accessgate/")
-def compare_accesskey_with_accessgate(session: SessionDep, key_rfid: str, gate_id: str):
+def compare_accesskey_with_accessgate(session: SessionDep, key_rfid: str, gate_id: int):
     search_key = select(Access_Key).where(Access_Key.rfid == key_rfid)
     key_result = session.exec(search_key)
     key_one = key_result.one_or_none()
