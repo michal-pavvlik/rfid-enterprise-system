@@ -23,7 +23,15 @@ void setup() {
   pinMode(GREEN_LED_PIN, OUTPUT);
   pinMode(RED_LED_PIN, OUTPUT);
 
-  Serial.println("RFID reader ready");
+  // Serial.println("RFID reader ready");
+}
+
+bool checkAccess(String scanned_uid, int gate_id){
+  Serial.print(gate_id);
+  Serial.print(" ");
+  Serial.println(scanned_uid);
+  String access_granted = Serial.readString();
+  return access_granted == "true";
 }
 
 void loop() {
@@ -43,15 +51,12 @@ void loop() {
       int eeAddress = 0;
       EEPROM.get(eeAddress, gate_id);
       
-      Serial.println(gate_id);
-      Serial.println(scanned_uid);
-
-      if(scanned_uid == pass_uid){
+      if(checkAccess(scanned_uid, gate_id)){
         digitalWrite(GREEN_LED_PIN, HIGH);
         delay(1000);
         digitalWrite(GREEN_LED_PIN, LOW);
       }
-      if(scanned_uid != pass_uid){
+      else{
         digitalWrite(RED_LED_PIN, HIGH);
         delay(1000);
         digitalWrite(RED_LED_PIN, LOW);
