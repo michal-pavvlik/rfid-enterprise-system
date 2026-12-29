@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from sqlmodel import Field, Session, SQLModel, create_engine, select, Relationship
 from datetime import datetime
 
+
 class Access_Key(SQLModel, table=True):
     rfid: str = Field(primary_key=True)
     privilege: str
@@ -47,6 +48,13 @@ class System_Account(SQLModel, table=True):
 
     worker: Worker = Relationship(back_populates="system_account")
 
+class AccessHistoryRow(BaseModel):
+    id_history: int
+    attempt_time: datetime
+    location: str
+    worker_name: str
+    successful_access: bool
+
 postgresql_url = "postgresql://admin:admin@0.0.0.0:5432/rfid_system"
 engine = create_engine(postgresql_url)
 
@@ -70,6 +78,14 @@ def verify_key_to_gate_privileges(key_privilege, gate_req_privilege):
     return flag_key_access
         
 app = FastAPI()
+from fastapi.middleware.cors import CORSMiddleware
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.post("/workers")
 def create_worker(worker: Worker, session: SessionDep) -> Worker:
@@ -99,6 +115,33 @@ def compare_accesskey_with_accessgate(session: SessionDep, key_rfid: str, gate_i
     gate_result = session.exec(search_gate)
     gate_one = gate_result.one_or_none()
     return verify_key_to_gate_privileges(key_one.privilege, gate_one.required_privilege)
+
+@app.get("/access_history", response_model=list[AccessHistoryRow])
+def read_access_history(
+    session: SessionDep,
+    offset: int = 0,
+    limit: Annotated[int, Query(le=100)] = 50,
+):
+    statement = (
+        select(Access_History, Worker, Access_Gate)
+        .join(Worker, Access_History.id_worker == Worker.id_worker)
+        .join(Access_Gate, Access_History.id_gate == Access_Gate.id_gate)
+        .order_by(Access_History.attempt_time.desc())
+        .offset(offset)
+        .limit(limit)
+    )
+    rows = session.exec(statement).all()
+
+    return [
+        AccessHistoryRow(
+            id_history=history.id_history,
+            attempt_time=history.attempt_time,
+            location=gate.location,
+            worker_name=f"{worker.name} {worker.surname}",
+            successful_access=history.successful_access,
+        )
+        for history, worker, gate in rows
+    ]
 
 def main():
     print(can_rfid_x_access_gate_y("3qds", 1))
